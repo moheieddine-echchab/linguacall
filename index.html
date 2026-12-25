@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="LinguaCall — application web générique d'entraînement à l'oral en langue étrangère : scénarios, minuteur, vocabulaire et historique, 100 % local.">
+  <title>LinguaCall — Pratique orale des langues</title>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#" aria-label="LinguaCall, retour en haut">
+        <span class="brand-mark" aria-hidden="true">◉</span>
+        <span>LinguaCall</span>
+      </a>
+      <nav class="main-nav" aria-label="Navigation principale">
+        <a href="#pratique">Pratique</a>
+        <a href="#vocabulaire">Vocabulaire</a>
+        <a href="#historique">Historique</a>
+        <a href="#reglages">Réglages</a>
+      </nav>
+      <span class="badge" id="modeBadge">Mode sans clé</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="eyebrow">Entraînement à l'oral, sans compte</p>
+      <h1>Parlez une autre langue, quelques minutes chaque jour.</h1>
+      <p class="lead">Choisissez une langue, un niveau et un thème. LinguaCall vous propose un scénario de conversation, lance un minuteur, lit la consigne à voix haute si vous le souhaitez, et conserve votre vocabulaire et vos sessions — uniquement dans votre navigateur.</p>
+      <ul class="hero-points">
+        <li>Fonctionne sans clé API (mode « prompt-practice »)</li>
+        <li>Données locales uniquement (<code>localStorage</code>)</li>
+        <li>Export / import JSON de vos données (jamais la clé)</li>
+      </ul>
+    </section>
+
+    <section id="pratique" class="grid grid-practice" aria-labelledby="pratique-title">
+      <div class="card">
+        <h2 id="pratique-title">1. Préparer la session</h2>
+        <label for="languageSelect">Langue cible</label>
+        <select id="languageSelect"></select>
+
+        <label for="levelSelect">Niveau (CECRL)</label>
+        <select id="levelSelect"></select>
+
+        <label for="topicSelect">Thème</label>
+        <select id="topicSelect"></select>
+
+        <label for="durationSelect">Durée visée</label>
+        <select id="durationSelect">
+          <option value="2">2 minutes</option>
+          <option value="5" selected>5 minutes</option>
+          <option value="10">10 minutes</option>
+          <option value="15">15 minutes</option>
+          <option value="25">25 minutes</option>
+        </select>
+
+        <div class="actions">
+          <button type="button" class="btn btn-primary" id="newScenarioBtn">Nouveau scénario</button>
+          <button type="button" class="btn" id="randomScenarioBtn">Surprends-moi</button>
+        </div>
+        <p class="hint">Astuce : parlez à voix haute, même seul. L'objectif est la fluidité, pas la perfection.</p>
+      </div>
+
+      <div class="card scenario-card" aria-live="polite">
+        <p class="eyebrow" id="scenarioMeta">Scénario</p>
+        <h2 id="scenarioTitle">Choisissez vos réglages, puis lancez un scénario.</h2>
+        <p id="scenarioPrompt" class="scenario-prompt">Exemple fictif : « Vous entrez dans un café et vous commandez une boisson, puis vous demandez l'addition. »</p>
+        <div id="scenarioStarters" class="starters"></div>
+        <label for="notesInput">Vos notes pendant la session (optionnel)</label>
+        <textarea id="notesInput" rows="3" placeholder="Mots à réutiliser, idées, phrases entendues…"></textarea>
+        <div class="actions">
+          <button type="button" class="btn" id="speakBtn">🔊 Écouter la consigne</button>
+          <button type="button" class="btn btn-ghost" id="stopSpeakBtn">Arrêter la voix</button>
+        </div>
+        <p class="hint" id="speechHint">La synthèse vocale utilise la voix de votre navigateur (<code>speechSynthesis</code>), si disponible.</p>
+      </div>
+
+      <div class="card timer-card">
+        <h2>2. Minuteur</h2>
+        <p class="timer-display" id="timerDisplay" aria-live="off">05:00</p>
+        <div class="progress" role="progressbar" aria-label="Progression de la session" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="timerProgressWrap">
+          <div class="progress-bar" id="timerProgress"></div>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn btn-primary" id="timerStartBtn">Démarrer</button>
+          <button type="button" class="btn" id="timerPauseBtn">Pause</button>
+          <button type="button" class="btn btn-ghost" id="timerResetBtn">Réinitialiser</button>
+        </div>
+        <label for="selfRating">Auto-évaluation (1 = difficile, 5 = fluide)</label>
+        <select id="selfRating">
+          <option value="">— Non renseignée —</option>
+          <option value="1">1</option><option value="2">2</option>
+          <option value="3">3</option><option value="4">4</option>
+          <option value="5">5</option>
+        </select>
+        <button type="button" class="btn btn-success btn-block" id="finishSessionBtn">Terminer et enregistrer la session</button>
+        <p class="hint" id="sessionFeedback" role="status"></p>
+      </div>
+    </section>
+
+    <section id="vocabulaire" class="card section" aria-labelledby="vocab-title">
+      <div class="section-head">
+        <div>
+          <h2 id="vocab-title">Carnet de vocabulaire</h2>
+          <p class="hint">Notez les mots rencontrés pendant vos sessions. Tout reste sur cet appareil.</p>
+        </div>
+        <span class="badge" id="vocabCount">0 mot</span>
+      </div>
+      <form id="vocabForm" class="vocab-form">
+        <div>
+          <label for="vocabWord">Mot ou expression *</label>
+          <input id="vocabWord" required maxlength="120" placeholder="Ex. : « la cuenta, por favor »">
+        </div>
+        <div>
+          <label for="vocabTranslation">Traduction / sens</label>
+          <input id="vocabTranslation" maxlength="160" placeholder="Ex. : l'addition, s'il vous plaît">
+        </div>
+        <div>
+          <label for="vocabExample">Phrase d'exemple (fictive ou personnelle)</label>
+          <input id="vocabExample" maxlength="240" placeholder="Ex. : ¿Me trae la cuenta, por favor?">
+        </div>
+        <button type="submit" class="btn btn-primary">Ajouter</button>
+      </form>
+      <label for="vocabSearch">Rechercher dans le carnet</label>
+      <input id="vocabSearch" type="search" placeholder="Rechercher un mot, une traduction…">
+      <ul id="vocabList" class="vocab-list"></ul>
+      <p class="empty" id="vocabEmpty">Aucun mot pour le moment. Ajoutez votre premier mot ci-dessus.</p>
+    </section>
+
+    <section id="historique" class="card section" aria-labelledby="history-title">
+      <div class="section-head">
+        <div>
+          <h2 id="history-title">Historique et statistiques</h2>
+          <p class="hint">Vos sessions enregistrées, stockées localement.</p>
+        </div>
+        <button type="button" class="btn btn-ghost" id="clearHistoryBtn">Tout effacer</button>
+      </div>
+      <div class="stats" id="statsGrid"></div>
+      <h3>Minutes pratiquées — 7 derniers jours</h3>
+      <div class="chart" id="weekChart" aria-label="Graphique des minutes pratiquées sur 7 jours"></div>
+      <ul id="historyList" class="history-list"></ul>
+      <p class="empty" id="historyEmpty">Aucune session enregistrée pour le moment.</p>
+    </section>
+
+    <section id="reglages" class="grid grid-settings" aria-labelledby="settings-title">
+      <div class="card">
+        <h2 id="settings-title">Clé API personnelle (optionnel, BYOK)</h2>
+        <p>LinguaCall fonctionne entièrement <strong>sans clé</strong>, en mode entraînement par consignes. Si vous souhaitez préparer une future intégration avec un fournisseur d'IA de votre choix, vous pouvez enregistrer <em>votre propre</em> clé ici.</p>
+        <ul class="security-list">
+          <li>La clé est stockée <strong>uniquement dans le <code>localStorage</code> de ce navigateur</strong>.</li>
+          <li>Elle n'est <strong>jamais</strong> codée en dur, jamais incluse dans l'export JSON, et cette version statique ne l'envoie à aucun serveur.</li>
+          <li>Ne partagez jamais votre clé, et n'utilisez pas cette fonction sur un ordinateur partagé.</li>
+        </ul>
+        <label for="apiKeyInput">Votre clé API (masquée)</label>
+        <input id="apiKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="Collez votre clé ici — elle reste sur cet appareil">
+        <div class="actions">
+          <button type="button" class="btn btn-primary" id="saveKeyBtn">Enregistrer localement</button>
+          <button type="button" class="btn btn-ghost" id="clearKeyBtn">Supprimer la clé</button>
+        </div>
+        <p class="hint" id="keyStatus" role="status">Aucune clé enregistrée : mode sans clé actif.</p>
+        <p class="hint">Voir <a href="docs/byok-security.md">docs/byok-security.md</a> pour le détail.</p>
+      </div>
+
+      <div class="card">
+        <h2>Sauvegarde de vos données</h2>
+        <p>Exportez vos réglages, votre vocabulaire et votre historique dans un fichier JSON, puis réimportez-les sur un autre navigateur. <strong>La clé API n'est jamais exportée.</strong></p>
+        <div class="actions">
+          <button type="button" class="btn btn-primary" id="exportBtn">Exporter en JSON</button>
+          <label class="btn file-btn" for="importInput">Importer un JSON</label>
+          <input id="importInput" type="file" accept="application/json,.json" hidden>
+        </div>
+        <p class="hint" id="importFeedback" role="status"></p>
+        <h3>Confidentialité</h3>
+        <p class="hint">Aucun compte, aucun traceur, aucun appel réseau dans cette version. Effacer les données du navigateur supprime tout.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>LinguaCall — projet open source sous licence MIT. Exemples fictifs uniquement.</p>
+    </div>
+  </footer>
+
+  <script src="js/data.js" defer></script>
+  <script src="js/storage.js" defer></script>
+  <script src="js/timer.js" defer></script>
+  <script src="js/speech.js" defer></script>
+  <script src="js/vocab.js" defer></script>
+  <script src="js/history.js" defer></script>
+  <script src="js/byok.js" defer></script>
+  <script src="js/export-import.js" defer></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>
