@@ -1,0 +1,23 @@
+# Secrets — ne jamais commiter de vraies clés
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Système / éditeurs
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Dépendances et builds (si un fork en ajoute)
+node_modules/
+dist/
+build/
+__pycache__/
+
+# Exports de données utilisateur
+linguacall-export.json
+*.local.json
